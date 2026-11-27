@@ -262,6 +262,7 @@ function registerUser() {
 }
 
 function recordCheck(type) {
+ function recordCheck(type) {
   const user = JSON.parse(localStorage.getItem(USER_KEY));
 
   if (!user) {
@@ -291,28 +292,74 @@ function recordCheck(type) {
     location: "取得していません"
   };
 
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      function (position) {
-        newRecord.location =
-          "緯度：" +
-          position.coords.latitude.toFixed(6) +
-          "、経度：" +
-          position.coords.longitude.toFixed(6);
-
-        saveAndCall(newRecord);
-      },
-      function () {
-        newRecord.location = "取得できませんでした";
-        saveAndCall(newRecord);
-      }
-    );
-  } else {
+  if (!navigator.geolocation) {
     newRecord.location = "取得できませんでした";
     saveAndCall(newRecord);
+    return;
   }
+
+  navigator.geolocation.getCurrentPosition(
+    async function (position) {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      newRecord.location =
+        await getAddressFromCoordinates(latitude, longitude);
+
+      saveAndCall(newRecord);
+    },
+    function () {
+      newRecord.location = "取得できませんでした";
+      saveAndCall(newRecord);
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+  );
 }
 
+async function getAddressFromCoordinates(latitude, longitude) {
+  const url =
+    "https://nominatim.openstreetmap.org/reverse" +
+    "?lat=" + encodeURIComponent(latitude) +
+    "&lon=" + encodeURIComponent(longitude) +
+    "&format=jsonv2" +
+    "&accept-language=ja" +
+    "&addressdetails=1";
+
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      return "取得できませんでした";
+    }
+
+    const data = await response.json();
+    const address = data.address || {};
+
+    const prefecture =
+      address.state ||
+      address.province ||
+      "";
+
+    const city =
+      address.city ||
+      address.town ||
+      address.village ||
+      address.municipality ||
+      "";
+
+    if (!prefecture && !city) {
+      return "取得できませんでした";
+    }
+
+    return prefecture + city;
+  } catch (error) {
+    return "取得できませんでした";
+  }
+}
 function saveAndCall(record) {
   let records =
     JSON.parse(localStorage.getItem(RECORD_KEY)) || [];
