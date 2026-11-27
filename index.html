@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>岐阜トランポ点呼アプリ</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px 50px;
+  background: #fff8f0;
+  color: #111;
+  font-family: Arial, "Noto Sans JP", sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 780px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: clamp(32px, 8vw, 64px);
+  line-height: 1.25;
+  margin: 10px 0 60px;
+  font-weight: 900;
+}
+
+label {
+  display: block;
+  font-size: clamp(28px, 6vw, 48px);
+  font-weight: bold;
+  margin: 28px 0 12px;
+}
+
+input {
+  width: 100%;
+  padding: 20px;
+  font-size: clamp(24px, 5vw, 40px);
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  background: white;
+}
+
+button {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 24px;
+  border: none;
+  border-radius: 48px;
+  background: #f01924;
+  color: white;
+  font-size: clamp(26px, 6vw, 48px);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.white-box {
+  background: white;
+  padding: 24px;
+  margin-bottom: 30px;
+  font-size: clamp(24px, 5vw, 40px);
+  line-height: 1.5;
+}
+
+.screen {
+  display: none;
+}
+
+.screen.active {
+  display: block;
+}
+
+.small-button {
+  min-height: 60px;
+  font-size: clamp(20px, 4vw, 30px);
+  background: #777;
+}
+
+.mail-button {
+  background: #0b7f3a;
+}
+
+.history {
+  margin-top: 32px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.history h2 {
+  font-size: clamp(24px, 5vw, 36px);
+  margin-top: 0;
+}
+
+.record {
+  border-bottom: 1px solid #ccc;
+  padding: 14px 0;
+  font-size: clamp(18px, 4vw, 28px);
+}
+
+.record:last-child {
+  border-bottom: none;
+}
+
+.message {
+  text-align: center;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 20px 0;
+  min-height: 30px;
+}
+
+#mailArea {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- 登録画面 -->
+  <section id="registerScreen" class="screen">
+    <h1>岐阜トランポ点呼アプリ</h1>
+
+    <label for="name">名前</label>
+    <input id="name" type="text" autocomplete="name">
+
+    <label for="vehicle">車番</label>
+    <input id="vehicle" type="text">
+
+    <label for="phone">携帯番号</label>
+    <input id="phone" type="tel" autocomplete="tel">
+
+    <button onclick="registerUser()">登録して開始</button>
+
+    <div id="registerMessage" class="message"></div>
+  </section>
+
+  <!-- 点呼画面 -->
+  <section id="checkScreen" class="screen">
+    <h1>岐阜トランポ点呼アプリ</h1>
+
+    <div class="white-box">
+      <div>氏名：<span id="displayName"></span></div>
+      <div>車両番号：<span id="displayVehicle"></span></div>
+      <div>携帯番号：<span id="displayPhone"></span></div>
+    </div>
+
+    <button onclick="recordCheck('業務前点呼')">
+      業務前点呼
+    </button>
+
+    <button onclick="recordCheck('中間点呼')">
+      中間点呼
+    </button>
+
+    <button onclick="recordCheck('業務後点呼')">
+      業務後点呼
+    </button>
+
+    <!-- 電話後に表示 -->
+    <div id="mailArea">
+      <button class="mail-button" onclick="createMail()">
+        メールを作成
+      </button>
+    </div>
+
+    <button class="small-button" onclick="deleteUser()">
+      登録情報を削除
+    </button>
+
+    <div class="history">
+      <h2>点呼記録</h2>
+      <div id="historyList">記録はありません</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const USER_KEY = "gifu_transport_user";
+const RECORD_KEY = "gifu_transport_records";
+const LAST_RECORD_KEY = "gifu_transport_last_record";
+
+const COMPANY_PHONE = "0120-288-016";
+const COMPANY_EMAIL = "gifutranpo@hida-unyu.com";
+
+window.onload = function () {
+  const user = JSON.parse(localStorage.getItem(USER_KEY));
+
+  if (user) {
+    showCheckScreen(user);
+  } else {
+    showRegisterScreen();
+  }
+
+  const lastRecord = localStorage.getItem(LAST_RECORD_KEY);
+
+  if (lastRecord) {
+    document.getElementById("mailArea").style.display = "block";
+  }
+};
+
+function showRegisterScreen() {
+  document
+    .getElementById("registerScreen")
+    .classList.add("active");
+
+  document
+    .getElementById("checkScreen")
+    .classList.remove("active");
+}
+
+function showCheckScreen(user) {
+  document
+    .getElementById("registerScreen")
+    .classList.remove("active");
+
+  document
+    .getElementById("checkScreen")
+    .classList.add("active");
+
+  document.getElementById("displayName").textContent = user.name;
+  document.getElementById("displayVehicle").textContent = user.vehicle;
+  document.getElementById("displayPhone").textContent = user.phone;
+
+  displayRecords();
+}
+
+function registerUser() {
+  const name = document.getElementById("name").value.trim();
+  const vehicle = document.getElementById("vehicle").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const message = document.getElementById("registerMessage");
+
+  if (!name || !vehicle || !phone) {
+    message.textContent = "すべて入力してください";
+    message.style.color = "red";
+    return;
+  }
+
+  const user = {
+    name: name,
+    vehicle: vehicle,
+    phone: phone
+  };
+
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  showCheckScreen(user);
+}
+
+function recordCheck(type) {
+  const user = JSON.parse(localStorage.getItem(USER_KEY));
+
+  if (!user) {
+    alert("登録情報がありません");
+    showRegisterScreen();
+    return;
+  }
+
+  const now = new Date();
+
+  const dateText = now.toLocaleString("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+
+  const newRecord = {
+    type: type,
+    date: dateText,
+    name: user.name,
+    vehicle: user.vehicle,
+    phone: user.phone,
+    location: "取得していません"
+  };
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        newRecord.location =
+          "緯度：" +
+          position.coords.latitude.toFixed(6) +
+          "、経度：" +
+          position.coords.longitude.toFixed(6);
+
+        saveAndCall(newRecord);
+      },
+      function () {
+        newRecord.location = "取得できませんでした";
+        saveAndCall(newRecord);
+      }
+    );
+  } else {
+    newRecord.location = "取得できませんでした";
+    saveAndCall(newRecord);
+  }
+}
+
+function saveAndCall(record) {
+  let records =
+    JSON.parse(localStorage.getItem(RECORD_KEY)) || [];
+
+  records.unshift(record);
+
+  localStorage.setItem(
+    RECORD_KEY,
+    JSON.stringify(records)
+  );
+
+  localStorage.setItem(
+    LAST_RECORD_KEY,
+    JSON.stringify(record)
+  );
+
+  displayRecords();
+
+  alert(
+    record.type +
+    "を記録しました。\n\n" +
+    "これから会社へ電話します。\n" +
+    "通話終了後、アプリに戻って「メールを作成」を押してください。"
+  );
+
+  document.getElementById("mailArea").style.display = "block";
+
+  // 会社のフリーダイヤルを開く
+  window.location.href = "tel:" + COMPANY_PHONE;
+}
+
+function createMail() {
+  const record =
+    JSON.parse(localStorage.getItem(LAST_RECORD_KEY));
+
+  if (!record) {
+    alert("メールに入れる点呼記録がありません");
+    return;
+  }
+
+  const subject =
+    "岐阜トランポ点呼　" + record.type;
+
+  const body =
+    "岐阜トランポ点呼\n\n" +
+    "氏名：" + record.name + "\n" +
+    "車両番号：" + record.vehicle + "\n" +
+    "携帯番号：" + record.phone + "\n" +
+    "点呼種類：" + record.type + "\n" +
+    "実施日時：" + record.date + "\n" +
+    "位置情報：" + record.location + "\n";
+
+  const mailUrl =
+    "mailto:" +
+    COMPANY_EMAIL +
+    "?subject=" +
+    encodeURIComponent(subject) +
+    "&body=" +
+    encodeURIComponent(body);
+
+  window.location.href = mailUrl;
+}
+
+function displayRecords() {
+  const list = document.getElementById("historyList");
+  const records =
+    JSON.parse(localStorage.getItem(RECORD_KEY)) || [];
+
+  if (records.length === 0) {
+    list.textContent = "記録はありません";
+    return;
+  }
+
+  list.innerHTML = "";
+
+  records.forEach(function (record) {
+    const div = document.createElement("div");
+    div.className = "record";
+
+    div.innerHTML =
+      "<strong>" + escapeHtml(record.type) + "</strong><br>" +
+      "日時：" + escapeHtml(record.date) + "<br>" +
+      "氏名：" + escapeHtml(record.name) + "<br>" +
+      "車両番号：" + escapeHtml(record.vehicle) + "<br>" +
+      "位置：" + escapeHtml(record.location);
+
+    list.appendChild(div);
+  });
+}
+
+function deleteUser() {
+  const result = confirm(
+    "登録情報と点呼記録をすべて削除しますか？"
+  );
+
+  if (!result) {
+    return;
+  }
+
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(RECORD_KEY);
+  localStorage.removeItem(LAST_RECORD_KEY);
+
+  document.getElementById("name").value = "";
+  document.getElementById("vehicle").value = "";
+  document.getElementById("phone").value = "";
+
+  document.getElementById("mailArea").style.display = "none";
+
+  alert("登録情報と点呼記録を削除しました");
+  showRegisterScreen();
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+</script>
+
+</body>
+</html>
