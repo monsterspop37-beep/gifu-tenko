@@ -175,10 +175,24 @@ button:active {
 
     <!-- 電話後に表示 -->
     <div id="mailArea">
-      <button class="mail-button" onclick="createMail()">
-        メールを作成
-      </button>
-    </div>
+  <button
+    class="mail-button"
+    onclick="createMail()"
+    style="
+      width: 100%;
+      padding: 18px;
+      font-size: 22px;
+      font-weight: bold;
+      color: white;
+      background-color: #f01924;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    ">
+    📧 メールを作成
+  </button>
+</div>
+    
 
     <button class="small-button" onclick="deleteUser()">
       登録情報を削除
@@ -389,9 +403,6 @@ function saveAndCall(record) {
   );
 
   document.getElementById("mailArea").style.display = "block";
-  
-  // 電話後に自動でメール画面を開く準備
-sessionStorage.setItem("tenko_pending_mail", "1");
 
   // 会社のフリーダイヤルを開く
   window.location.href = "tel:" + COMPANY_PHONE;
@@ -487,8 +498,7 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
-  // 電話アプリから戻ったらメール作成画面を開く
-let mailOpenedAfterPhone = false;
+  
 
 function openMailAfterPhone() {
   if (mailOpenedAfterPhone) return;
