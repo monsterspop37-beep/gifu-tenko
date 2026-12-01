@@ -389,6 +389,9 @@ function saveAndCall(record) {
   );
 
   document.getElementById("mailArea").style.display = "block";
+  
+  // 電話後に自動でメール画面を開く準備
+sessionStorage.setItem("tenko_pending_mail", "1");
 
   // 会社のフリーダイヤルを開く
   window.location.href = "tel:" + COMPANY_PHONE;
@@ -484,6 +487,33 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+  // 電話アプリから戻ったらメール作成画面を開く
+let mailOpenedAfterPhone = false;
+
+function openMailAfterPhone() {
+  if (mailOpenedAfterPhone) return;
+
+  if (sessionStorage.getItem("tenko_pending_mail") !== "1") {
+    return;
+  }
+
+  mailOpenedAfterPhone = true;
+  sessionStorage.removeItem("tenko_pending_mail");
+
+  setTimeout(function () {
+    createMail();
+  }, 500);
+}
+
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") {
+    openMailAfterPhone();
+  }
+});
+
+window.addEventListener("pageshow", function () {
+  openMailAfterPhone();
+});
 </script>
 
 </body>
